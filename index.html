@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sensör Pro PWA</title>
+    
+    <link rel="manifest" href='data:application/json,{"name":"SensorPro","short_name":"Sensor","start_url":".","display":"standalone","background_color":"#1a1a1a","theme_color":"#3498db","icons":[{"src":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0iIzM0OThkYiIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LXNpemU9IjI1MCIgZmlsbD0id2hpdGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBkeT0iLjM1ZW0iIHRleHQtYW5jaG9yPSJtaWRkbGUiPlM8L3RleHQ+PC9zdmc+","sizes":"512x512","type":"image/png"}]}'>
+
+    <style>
+        :root { --accent: #3498db; }
+        body { 
+            margin: 0; height: 100vh; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; background: #121212; 
+            color: white; font-family: system-ui, -apple-system, sans-serif;
+            transition: background 0.4s ease; overflow: hidden;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.05); padding: 2.5rem;
+            border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px); text-align: center; width: 80%;
+        }
+        button {
+            background: var(--accent); color: white; border: none;
+            padding: 15px 30px; border-radius: 12px; font-weight: bold;
+            font-size: 1rem; cursor: pointer; transition: transform 0.2s;
+        }
+        button:active { transform: scale(0.95); }
+        
+        /* 'i' Butonu ve Pop-up */
+        #info-btn {
+            position: fixed; top: 20px; right: 20px; width: 35px; height: 35px;
+            background: rgba(255,255,255,0.1); border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; font-weight: bold; font-style: italic;
+        }
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 100;
+        }
+        .modal-content {
+            background: #1e1e1e; padding: 25px; border-radius: 20px; width: 80%;
+            border: 1px solid var(--accent);
+        }
+
+        footer {
+            position: fixed; bottom: 15px; font-size: 11px; opacity: 0.6;
+            text-align: center; width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="info-btn" onclick="toggleModal(true)">i</div>
+
+    <div class="modal" id="infoModal">
+        <div class="modal-content">
+            <h3>Uygulama Hakkında</h3>
+            <p>Bu bir PWA sensör testidir. Cihaz ivmeölçerini kullanarak renk değiştirir.</p>
+            <p>Öğretmen: Fatih PATIR</p>
+            <button onclick="toggleModal(false)">Anladım</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1 id="title">SENSÖR AKTİF DEĞİL</h1>
+        <p>Hareketi algılamak için aşağıdaki butona basın ve cihazı sallayın.</p>
+        <h2 id="stats">X: 0.00 | Y: 0.00</h2>
+        <button id="perm-btn" onclick="initSensors()">Sensörlere İzin Ver</button>
+    </div>
+
+    <footer>
+        Nene Hatun MTAL Korkuteli/Antalya Bilişim Teknolojileri Öğretmeni - Fatih PATIR
+    </footer>
+
+    <script>
+        // Modal Yönetimi
+        function toggleModal(show) {
+            document.getElementById('infoModal').style.display = show ? 'flex' : 'none';
+        }
+
+        // Renk Değiştirme
+        function shakeEffect() {
+            const r = Math.floor(Math.random() * 256);
+            const g = Math.floor(Math.random() * 256);
+            const b = Math.floor(Math.random() * 256);
+            document.body.style.backgroundColor = `rgb(${r},${g},${b})`;
+            document.getElementById('title').innerText = "HAREKET ALGILANDI!";
+        }
+
+        // Sensör Başlatma
+        async function initSensors() {
+            if (typeof DeviceMotionEvent.requestPermission === 'function') {
+                // iOS cihazlar için izin talebi
+                const response = await DeviceMotionEvent.requestPermission();
+                if (response == 'granted') startMotion();
+            } else {
+                // Diğer cihazlar
+                startMotion();
+            }
+        }
+
+        function startMotion() {
+            document.getElementById('perm-btn').style.display = 'none';
+            document.getElementById('title').innerText = "SENSÖR AKTİF";
+            
+            window.addEventListener('devicemotion', (e) => {
+                const x = e.accelerationIncludingGravity.x || 0;
+                const y = e.accelerationIncludingGravity.y || 0;
+                
+                document.getElementById('stats').innerText = `X: ${x.toFixed(2)} | Y: ${y.toFixed(2)}`;
+                
+                if (Math.abs(x) > 18 || Math.abs(y) > 18) {
+                    shakeEffect();
+                }
+            });
+        }
+
+        // Service Worker'ı inline (satır içi) oluşturup kaydediyoruz
+        const swCode = `
+            self.addEventListener('fetch', function(event) {
+                event.respondWith(fetch(event.request));
+            });
+        `;
+        const blob = new Blob([swCode], {type: 'text/javascript'});
+        const swUrl = URL.createObjectURL(blob);
+        
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register(swUrl);
+        }
+    </script>
+</body>
+</html>
